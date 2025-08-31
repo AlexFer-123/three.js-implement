@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Sphere - Interactive 3D Experience</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(ellipse at center, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+            cursor: none;
+        }
+        
+        /* Liquid background shapes */
+        .liquid-bg {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+        
+        .liquid-shape {
+            position: absolute;
+            border-radius: 50%;
+            background: linear-gradient(45deg, rgba(255,255,255,0.1), rgba(255,255,255,0.05));
+            backdrop-filter: blur(20px);
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .liquid-shape:nth-child(1) {
+            width: 300px;
+            height: 300px;
+            top: 10%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+        
+        .liquid-shape:nth-child(2) {
+            width: 200px;
+            height: 200px;
+            top: 60%;
+            right: 15%;
+            animation-delay: 2s;
+        }
+        
+        .liquid-shape:nth-child(3) {
+            width: 150px;
+            height: 150px;
+            bottom: 20%;
+            left: 20%;
+            animation-delay: 4s;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+        
+        #container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+        
+        /* Custom cursor */
+        .custom-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, rgba(255,255,255,0.8) 0%, rgba(255,255,255,0.2) 100%);
+            border-radius: 8px;
+            pointer-events: none;
+            z-index: 9999;
+            mix-blend-mode: difference;
+            transition: transform 0.1s ease;
+        }
+        
+        /* Glassmorphism panels */
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 8px;
+            padding: 20px;
+            color: white;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        
+        #info {
+            position: absolute;
+            top: 30px;
+            left: 30px;
+            z-index: 100;
+            max-width: 300px;
+        }
+        
+        #info h1 {
+            font-weight: 700;
+            font-size: 24px;
+            margin-bottom: 10px;
+            background: linear-gradient(45deg, #fff, #a8edea);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        #info p {
+            font-weight: 300;
+            font-size: 14px;
+            line-height: 1.5;
+            opacity: 0.9;
+        }
+        
+        #controls {
+            position: absolute;
+            bottom: 30px;
+            right: 30px;
+            z-index: 100;
+            min-width: 280px;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group:last-child {
+            margin-bottom: 0;
+        }
+        
+        .control-group h4 {
+            font-weight: 600;
+            margin-bottom: 15px;
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.9);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            background: linear-gradient(45deg, rgba(255,255,255,0.2), rgba(255,255,255,0.1));
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 12px 18px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            font-family: 'Inter', sans-serif;
+        }
+        
+        button:hover {
+            background: linear-gradient(45deg, rgba(255,255,255,0.3), rgba(255,255,255,0.2));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+        
+        .slider-container label {
+            font-weight: 400;
+            font-size: 14px;
+            min-width: 80px;
+            opacity: 0.9;
+        }
+        
+        input[type="range"] {
+            flex: 1;
+            height: 6px;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.2);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #fff, #a8edea);
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        input[type="range"]::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            border-radius: 8px;
+            background: linear-gradient(45deg, #fff, #a8edea);
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        }
+        
+        #mouse-indicator {
+            position: absolute;
+            top: 30px;
+            right: 30px;
+            z-index: 100;
+            font-size: 12px;
+            opacity: 0.7;
+            font-weight: 300;
+        }
+        
+        .particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: rgba(255,255,255,0.6);
+            border-radius: 8px;
+            pointer-events: none;
+            animation: particle-float 3s linear infinite;
+        }
+        
+        @keyframes particle-float {
+            0% {
+                opacity: 0;
+                transform: translateY(100vh) scale(0);
+            }
+            10% {
+                opacity: 1;
+                transform: translateY(90vh) scale(1);
+            }
+            90% {
+                opacity: 1;
+                transform: translateY(10vh) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translateY(0) scale(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="liquid-bg">
+        <div class="liquid-shape"></div>
+        <div class="liquid-shape"></div>
+        <div class="liquid-shape"></div>
+    </div>
+    
+    <div class="custom-cursor"></div>
+    
+    <div id="container">
+        <div id="info" class="glass-panel">
+            <h1>Liquid Sphere</h1>
+            <p>Move your mouse to control the sphere</p>
+            <p>Use scroll to zoom and click+drag to rotate the camera</p>
+        </div>
+        
+        <div id="mouse-indicator" class="glass-panel">
+            <div>Mouse: <span id="mouseX">0</span>, <span id="mouseY">0</span></div>
+        </div>
+        
+        <div id="controls" class="glass-panel">
+            <div class="control-group">
+                <h4>Interaction</h4>
+                <div class="button-group">
+                    <button id="toggleAnimation">⏸️ Pause</button>
+                    <button id="changeColor">🎨 Color</button>
+                    <button id="resetPosition">🔄 Reset</button>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                <div class="slider-container">
+                    <label>Speed:</label>
+                    <input type="range" id="speedSlider" min="0" max="3" value="1" step="0.1">
+                </div>
+                <div class="slider-container">
+                    <label>Size:</label>
+                    <input type="range" id="sizeSlider" min="0.5" max="2.5" value="1" step="0.1">
+                </div>
+                <div class="slider-container">
+                    <label>Sensitivity:</label>
+                    <input type="range" id="sensitivitySlider" min="0.1" max="2" value="0.8" step="0.1">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+
+    <script>
+        let scene, camera, renderer, sphere, controls;
+        let animationSpeed = 1;
+        let isAnimating = true;
+        let mouseSensitivity = 0.8;
+        let mouse = { x: 0, y: 0 };
+        let targetPosition = { x: 0, y: 0 };
+        let currentPosition = { x: 0, y: 0 };
+        let particles = [];
+        
+        const colors = [
+            0x667eea, 0x764ba2, 0xf093fb, 0xf5576c,
+            0x4facfe, 0x00f2fe, 0x43e97b, 0x38f9d7,
+            0xffecd2, 0xfcb69f, 0xa8edea, 0xfed6e3
+        ];
+        let currentColorIndex = 0;
+
+        function init() {
+            const container = document.getElementById('container');
+
+            scene = new THREE.Scene();
+            scene.fog = new THREE.Fog(0x667eea, 5, 15);
+
+            camera = new THREE.PerspectiveCamera(
+                75, 
+                window.innerWidth / window.innerHeight, 
+                0.1, 
+                1000
+            );
+            camera.position.set(0, 0, 6);
+
+            renderer = new THREE.WebGLRenderer({ 
+                antialias: true, 
+                alpha: true,
+                powerPreference: "high-performance"
+            });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.outputEncoding = THREE.sRGBEncoding;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.2;
+            container.appendChild(renderer.domElement);
+
+            controls = new THREE.OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.08;
+            controls.enableZoom = true;
+            controls.minDistance = 3;
+            controls.maxDistance = 10;
+            controls.enablePan = false;
+
+            createSphere();
+            
+            setupAdvancedLighting();
+            
+            createParticleSystem();
+
+            setupEventListeners();
+
+            animate();
+        }
+
+        function createSphere() {
+            const geometry = new THREE.SphereGeometry(1, 64, 64);
+            
+            const material = new THREE.MeshStandardMaterial({
+                color: colors[currentColorIndex],
+                metalness: 0.3,
+                roughness: 0.2,
+                envMapIntensity: 1.0,
+                transparent: true,
+                opacity: 0.95
+            });
+
+            sphere = new THREE.Mesh(geometry, material);
+            sphere.castShadow = true;
+            sphere.receiveShadow = true;
+            scene.add(sphere);
+        }
+
+        function setupAdvancedLighting() {
+            const ambientLight = new THREE.AmbientLight(0x667eea, 0.3);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 1.2);
+            directionalLight.position.set(5, 5, 5);
+            directionalLight.castShadow = true;
+            directionalLight.shadow.mapSize.width = 4096;
+            directionalLight.shadow.mapSize.height = 4096;
+            directionalLight.shadow.camera.near = 0.1;
+            directionalLight.shadow.camera.far = 50;
+            scene.add(directionalLight);
+
+            const pointLight1 = new THREE.PointLight(0x667eea, 0.8, 15);
+            pointLight1.position.set(-4, 3, 4);
+            scene.add(pointLight1);
+
+            const pointLight2 = new THREE.PointLight(0x764ba2, 0.6, 12);
+            pointLight2.position.set(4, -3, -4);
+            scene.add(pointLight2);
+
+            const fillLight = new THREE.DirectionalLight(0xa8edea, 0.4);
+            fillLight.position.set(-2, -2, 2);
+            scene.add(fillLight);
+        }
+
+        function createParticleSystem() {
+            const particleCount = 100;
+            const geometry = new THREE.BufferGeometry();
+            const positions = new Float32Array(particleCount * 3);
+            const colors = new Float32Array(particleCount * 3);
+
+            for (let i = 0; i < particleCount; i++) {
+                positions[i * 3] = (Math.random() - 0.5) * 20;
+                positions[i * 3 + 1] = (Math.random() - 0.5) * 20;
+                positions[i * 3 + 2] = (Math.random() - 0.5) * 20;
+
+                colors[i * 3] = Math.random();
+                colors[i * 3 + 1] = Math.random();
+                colors[i * 3 + 2] = Math.random();
+            }
+
+            geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+            geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 0.05,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.6,
+                blending: THREE.AdditiveBlending
+            });
+
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+        }
+
+        function setupEventListeners() {
+            window.addEventListener('resize', onWindowResize, false);
+
+            document.addEventListener('mousemove', onMouseMove, false);
+            
+            setupCustomCursor();
+
+            document.getElementById('toggleAnimation').addEventListener('click', toggleAnimation);
+            document.getElementById('changeColor').addEventListener('click', changeColor);
+            document.getElementById('resetPosition').addEventListener('click', resetPosition);
+            document.getElementById('speedSlider').addEventListener('input', changeSpeed);
+            document.getElementById('sizeSlider').addEventListener('input', changeSize);
+            document.getElementById('sensitivitySlider').addEventListener('input', changeSensitivity);
+
+            createFloatingParticles();
+        }
+
+        function setupCustomCursor() {
+            const cursor = document.querySelector('.custom-cursor');
+            
+            document.addEventListener('mousemove', (e) => {
+                cursor.style.left = e.clientX + 'px';
+                cursor.style.top = e.clientY + 'px';
+            });
+
+            document.addEventListener('mousedown', () => {
+                cursor.style.transform = 'scale(1.5)';
+            });
+
+            document.addEventListener('mouseup', () => {
+                cursor.style.transform = 'scale(1)';
+            });
+        }
+
+        function onMouseMove(event) {
+            mouse.x = (event.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(event.clientY / window.innerHeight) * 2 + 1;
+
+            document.getElementById('mouseX').textContent = Math.round(mouse.x * 100);
+            document.getElementById('mouseY').textContent = Math.round(mouse.y * 100);
+
+            targetPosition.x = mouse.x * 2 * mouseSensitivity;
+            targetPosition.y = mouse.y * 2 * mouseSensitivity;
+        }
+
+        function createFloatingParticles() {
+            setInterval(() => {
+                if (Math.random() > 0.7) {
+                    const particle = document.createElement('div');
+                    particle.className = 'particle';
+                    particle.style.left = Math.random() * window.innerWidth + 'px';
+                    particle.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(particle);
+
+                    setTimeout(() => {
+                        particle.remove();
+                    }, 3000);
+                }
+            }, 200);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            const lerpFactor = 0.05;
+            currentPosition.x += (targetPosition.x - currentPosition.x) * lerpFactor;
+            currentPosition.y += (targetPosition.y - currentPosition.y) * lerpFactor;
+            
+            sphere.position.x = currentPosition.x;
+            sphere.position.y = currentPosition.y;
+
+            if (isAnimating) {
+                sphere.rotation.x += 0.003 * animationSpeed;
+                sphere.rotation.y += 0.006 * animationSpeed;
+                sphere.rotation.z += 0.001 * animationSpeed;
+
+                if (particles) {
+                    particles.rotation.x += 0.001;
+                    particles.rotation.y += 0.002;
+                }
+            }
+
+            const breathe = Math.sin(Date.now() * 0.002) * 0.05;
+            sphere.scale.setScalar(1 + breathe + (parseFloat(document.getElementById('sizeSlider').value) - 1));
+
+            controls.update();
+
+            renderer.render(scene, camera);
+        }
+
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            const button = document.getElementById('toggleAnimation');
+            button.innerHTML = isAnimating ? '⏸️ Pause' : '▶️ Resume';
+        }
+
+        function changeColor() {
+            currentColorIndex = (currentColorIndex + 1) % colors.length;
+            sphere.material.color.setHex(colors[currentColorIndex]);
+            
+            sphere.material.needsUpdate = true;
+        }
+
+        function resetPosition() {
+            targetPosition.x = 0;
+            targetPosition.y = 0;
+            currentPosition.x = 0;
+            currentPosition.y = 0;
+            sphere.position.set(0, 0, 0);
+            sphere.rotation.set(0, 0, 0);
+        }
+
+        function changeSpeed(event) {
+            animationSpeed = parseFloat(event.target.value);
+        }
+
+        function changeSize(event) {
+        }
+
+        function changeSensitivity(event) {
+            mouseSensitivity = parseFloat(event.target.value);
+        }
+
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
